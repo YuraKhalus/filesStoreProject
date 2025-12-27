@@ -2,8 +2,8 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const mongoose = require('mongoose');
-const { type } = require('os');
-const { create } = require('domain');
+const { nanoid } = require('nanoid');
+
 require('dotenv').config();
 
 // config express
@@ -47,9 +47,38 @@ const storage = multer.diskStorage({
 const upload = multer({storage: storage});
 
 
+// endpoints
 app.get('/', (req, res) => {
    res.send('Server is running');
 })
+
+app.post('/upload', upload.single('file'), async (req, res) => {
+   try{
+      if(!req.file){
+         return res.status(400).json({message: "Файл не був завантежении"})
+      }
+
+      const fileCode = nanoid(6);
+
+      const newFile = new FileModel({
+         filename: req.file.filename,
+         path: req.file.path,
+         code: fileCode
+      })
+
+      await newFile.save();
+
+      res.status(201).json({
+         code: fileCode,
+         message: "Файл успішно завантажено"
+      })
+   } catch(err) {
+      console.error(err);
+      res.status(500).json({message: "Server error"})
+   }
+})
+
+
 
 app.listen(port,  () => {
     console.log(`Server is running on localhost:${port}`);
