@@ -3,6 +3,8 @@ const multer = require('multer');
 const path = require('path');
 const mongoose = require('mongoose');
 const { nanoid } = require('nanoid');
+const swaggerUi = require('swagger-ui-express');
+const swaggerDocs = require('./swagger');
 
 require('dotenv').config();
 
@@ -37,7 +39,7 @@ const FileModel = mongoose.model('File', FileSchema);
 
 // config storage
 const storage = multer.diskStorage({
-   destination: (req, file, cd) => {
+   destination: (req, file, cb) => {
       cb(null, 'uploads/')
    },
    filename: (req, file, cb) => {
@@ -52,6 +54,31 @@ app.get('/', (req, res) => {
    res.send('Server is running');
 })
 
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+
+
+/**
+ * @swagger
+ *    /upload:
+ *        post:
+ *            summary: Завантаження файлу
+ *            tags: [Files]
+ *            requestBody:
+ *                required: true
+ *                content:
+ *                    multipart/form-data:
+ *                        schema:
+ *                            type: object
+ *                            properties:
+ *                                file:
+ *                                    type: string
+ *                                    format: binary
+ *            responses:
+ *                201:
+ *                    description: Файл успішно завантажено
+ *                400:
+ *                    description: Файл не був завантажении
+ */
 app.post('/upload', upload.single('file'), async (req, res) => {
    try{
       if(!req.file){
@@ -78,6 +105,22 @@ app.post('/upload', upload.single('file'), async (req, res) => {
    }
 })
 
+/**
+ * @swagger
+ *    /download/{code}:
+ *        get:
+ *            summary: Завантаження файлу
+ *            tags: [Files]
+ *            parameters:
+ *                - in: path
+ *                  name: code
+ *                  required: true
+ *            responses:
+ *                200:
+ *                    description: Файл успішно завантажено
+ *                404:
+ *                    description: Файл не знайдено
+ */
 app.get('/download/:code', async (req, res) => {
    try{
       const fileData = await FileModel.findOne({code: req.params.code});
